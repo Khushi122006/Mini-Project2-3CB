@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
  <head>
@@ -945,6 +944,22 @@ button {
         return JSON.parse(localStorage.getItem('jobaddaCurrentUser') || 'null');
     }
 
+
+    // Safe "return to previous page" helper (only same-site relative .html pages)
+    function getRedirectTarget() {
+        const raw = new URLSearchParams(location.search).get('redirect');
+        if (!raw) return null;
+        if (/^[a-z][a-z0-9+.-]*:|^\/\/|\\/i.test(raw)) return null;
+        if (!/^[A-Za-z0-9_\-]+\.html([?#].*)?$/.test(raw)) return null;
+        if (/^(login|register)\.html/.test(raw)) return null;
+        return raw;
+    }
+
+    function withRedirect(page) {
+        const target = getRedirectTarget();
+        return target ? page + '?redirect=' + encodeURIComponent(target) : page;
+    }
+
     function getUsers() {
         try {
             return JSON.parse(localStorage.getItem('jobaddaUsers') || '[]');
@@ -990,6 +1005,11 @@ button {
     document.addEventListener('DOMContentLoaded', () => {
         setupNav();
 
+        // Keep the return URL when moving to the login page
+        document.querySelectorAll('a[href="login.html"]').forEach(link => {
+            link.href = withRedirect('login.html');
+        });
+
         const courseField = document.getElementById('courseField');
         document.querySelectorAll('input[name="role"]').forEach(radio => {
             radio.addEventListener('change', () => {
@@ -1034,7 +1054,7 @@ button {
 
             showMessage(message, 'Account created successfully! Redirecting to login…', true);
             form.reset();
-            setTimeout(() => location.href = 'login.html', 1100);
+            setTimeout(() => location.href = withRedirect('login.html'), 1100);
         });
     });
   </script>
