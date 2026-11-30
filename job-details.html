@@ -772,6 +772,102 @@ button {
     font-size: 32px;
   }
 }
+.apply-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(23,32,51,.55);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 30px 16px;
+  z-index: 200;
+}
+
+.apply-overlay.show {
+  display: flex;
+}
+
+.apply-modal {
+  background: #fff;
+  border-radius: var(--radius);
+  width: min(100%,620px);
+  padding: 28px;
+  box-shadow: 0 24px 60px rgba(23,32,51,.3);
+  margin: auto;
+}
+
+.apply-modal h2 {
+  margin: 0 0 4px;
+  font: 800 24px 'Manrope',sans-serif;
+}
+
+.apply-modal .apply-for {
+  color: var(--muted);
+  margin: 0 0 20px;
+  font-size: 14px;
+}
+
+.apply-modal .field textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.apply-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.apply-actions .btn {
+  flex: 1;
+}
+
+.thanks-card {
+  text-align: center;
+  padding: 38px 28px;
+  position: relative;
+  overflow: hidden;
+}
+
+.thanks-icon {
+  font-size: 96px;
+  line-height: 1.1;
+  display: inline-block;
+  animation: popIn .6s cubic-bezier(.2,1.6,.4,1) both;
+}
+
+.thanks-card h2 {
+  margin: 12px 0 8px;
+  font: 800 30px 'Manrope',sans-serif;
+}
+
+.thanks-card p {
+  color: var(--muted);
+  margin: 0 0 22px;
+}
+
+.confetti {
+  position: fixed;
+  top: -20px;
+  font-size: 24px;
+  pointer-events: none;
+  z-index: 300;
+  animation: fall linear forwards;
+}
+
+@keyframes popIn {
+  from { transform: scale(0) rotate(-30deg); opacity: 0; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes fall {
+  to { transform: translateY(110vh) rotate(540deg); opacity: .9; }
+}
+
+@media (max-width:700px) {
+  .apply-modal { padding: 22px 18px; }
+}
   </style>
  </head>
  <body>
@@ -857,6 +953,74 @@ button {
     </div>
    </div>
   </footer>
+<div class="apply-overlay" id="applyOverlay">
+   <div class="apply-modal" id="applyModal" role="dialog" aria-modal="true" aria-labelledby="applyTitle">
+    <h2 id="applyTitle">Apply for this opportunity</h2>
+    <p class="apply-for" id="applyFor"></p>
+    <form id="applyForm" novalidate>
+     <div class="form-row">
+      <div class="field">
+       <label for="apName">Full name</label>
+       <input id="apName" placeholder="Your full name" required type="text"/>
+      </div>
+      <div class="field">
+       <label for="apEmail">Email address</label>
+       <input id="apEmail" placeholder="you@example.com" required type="email"/>
+      </div>
+     </div>
+     <div class="form-row">
+      <div class="field">
+       <label for="apPhone">Phone number</label>
+       <input id="apPhone" inputmode="numeric" maxlength="10" placeholder="10-digit mobile number" required type="tel"/>
+      </div>
+      <div class="field">
+       <label for="apLocation">Current city</label>
+       <input id="apLocation" placeholder="e.g. Mathura" required type="text"/>
+      </div>
+     </div>
+     <div class="form-row">
+      <div class="field">
+       <label for="apCollege">College / University</label>
+       <input id="apCollege" placeholder="Your college name" required type="text"/>
+      </div>
+      <div class="field">
+       <label for="apCourse">Course / Degree</label>
+       <input id="apCourse" placeholder="e.g. B.Tech Cloud Computing" required type="text"/>
+      </div>
+     </div>
+     <div class="form-row">
+      <div class="field">
+       <label for="apYear">Graduation year</label>
+       <input id="apYear" max="2040" min="2000" placeholder="e.g. 2028" required type="number"/>
+      </div>
+      <div class="field">
+       <label for="apResume">Upload resume (PDF, DOC, DOCX · max 2 MB)</label>
+       <input accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" id="apResume" required type="file"/>
+      </div>
+     </div>
+     <div class="field">
+      <label for="apSkills">Your skills</label>
+      <input id="apSkills" placeholder="e.g. HTML, CSS, JavaScript" required type="text"/>
+     </div>
+     <div class="field">
+      <label for="apNote">Why should we select you?</label>
+      <textarea id="apNote" placeholder="Write a few lines about yourself" required></textarea>
+     </div>
+     <div class="notice" id="applyError" role="alert"></div>
+     <div class="apply-actions">
+      <button class="btn btn-outline" id="applyCancel" type="button">Cancel</button>
+      <button class="btn btn-primary" type="submit">Submit application</button>
+     </div>
+    </form>
+    <div class="thanks-card" id="thanksCard" style="display:none">
+     <div class="thanks-icon">🎉</div>
+     <h2>Thank you for applying!</h2>
+     <p>We will inform you as early as possible on your email.</p>
+     <a class="btn btn-primary" href="jobs.html">Browse more jobs</a>
+     <button class="btn btn-outline" id="thanksClose" style="margin-left:8px" type="button">Close</button>
+    </div>
+   </div>
+  </div>
   <div class="toast" id="toast">
   </div>
   <script>
@@ -947,7 +1111,169 @@ button {
             }
         });
     }
+    function getApplications() {
+        try {
+            return JSON.parse(localStorage.getItem('jobaddaApplications') || '[]');
+        } catch (error) {
+            return [];
+        }
+    }
 
+    function hasApplied(user, itemId) {
+        return getApplications().some(app => Number(app.itemId) === Number(itemId) && app.userId === user.id);
+    }
+
+    function launchConfetti() {
+        const pieces = ['🎉', '🎊', '✨', '🥳', '⭐'];
+        for (let i = 0; i < 40; i++) {
+            const piece = document.createElement('span');
+            piece.className = 'confetti';
+            piece.textContent = pieces[i % pieces.length];
+            piece.style.left = Math.random() * 100 + 'vw';
+            piece.style.animationDuration = (2.2 + Math.random() * 2) + 's';
+            piece.style.animationDelay = (Math.random() * 0.8) + 's';
+            document.body.appendChild(piece);
+            setTimeout(() => piece.remove(), 5500);
+        }
+    }
+
+    function closeApplyForm() {
+        document.getElementById('applyOverlay').classList.remove('show');
+        document.body.style.overflow = '';
+    }
+
+    function openApplyForm(user, item) {
+        const form = document.getElementById('applyForm');
+        form.style.display = 'block';
+        document.getElementById('thanksCard').style.display = 'none';
+        document.getElementById('applyError').className = 'notice';
+        document.getElementById('applyTitle').style.display = '';
+        document.getElementById('applyFor').style.display = '';
+        document.getElementById('applyFor').textContent = item.title + ' · ' + item.company;
+
+        form.reset();
+        document.getElementById('apName').value = user.name || '';
+        document.getElementById('apEmail').value = user.email || '';
+        document.getElementById('apCourse').value = user.course || '';
+
+        document.getElementById('applyOverlay').classList.add('show');
+        document.body.style.overflow = 'hidden';
+        document.getElementById('apPhone').focus();
+    }
+
+    function setupApplyForm(item) {
+        const overlay = document.getElementById('applyOverlay');
+        const form = document.getElementById('applyForm');
+        const error = document.getElementById('applyError');
+
+        document.getElementById('applyCancel').addEventListener('click', closeApplyForm);
+        document.getElementById('thanksClose').addEventListener('click', closeApplyForm);
+        overlay.addEventListener('click', event => {
+            if (event.target === overlay) closeApplyForm();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeApplyForm();
+        });
+
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const user = getCurrentUser();
+            if (!user) {
+                location.href = 'login.html?redirect=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
+                return;
+            }
+
+            const data = {
+                name: document.getElementById('apName').value.trim(),
+                email: document.getElementById('apEmail').value.trim().toLowerCase(),
+                phone: document.getElementById('apPhone').value.trim(),
+                location: document.getElementById('apLocation').value.trim(),
+                college: document.getElementById('apCollege').value.trim(),
+                course: document.getElementById('apCourse').value.trim(),
+                year: document.getElementById('apYear').value.trim(),
+                skills: document.getElementById('apSkills').value.trim(),
+                note: document.getElementById('apNote').value.trim()
+            };
+
+            const fail = text => {
+                error.textContent = text;
+                error.className = 'notice error show';
+            };
+
+            if (!data.name || !data.email || !data.phone || !data.location || !data.college ||
+                !data.course || !data.year || !data.skills || !data.note) {
+                return fail('Please fill in all the required fields.');
+            }
+            if (!/^\S+@\S+\.\S+$/.test(data.email)) {
+                return fail('Please enter a valid email address.');
+            }
+            if (!/^[6-9]\d{9}$/.test(data.phone)) {
+                return fail('Please enter a valid 10-digit mobile number.');
+            }
+
+            const resumeFile = document.getElementById('apResume').files[0];
+            if (!resumeFile) {
+                return fail('Please upload your resume.');
+            }
+            if (!/\.(pdf|doc|docx)$/i.test(resumeFile.name)) {
+                return fail('Resume must be a PDF, DOC or DOCX file.');
+            }
+            if (resumeFile.size > 2 * 1024 * 1024) {
+                return fail('Resume is too large. Please upload a file under 2 MB.');
+            }
+
+            const resumeData = await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(resumeFile);
+            });
+
+            const applications = getApplications();
+            applications.push({
+                id: Date.now(),
+                itemId: item.id,
+                userId: user.id,
+                title: item.title,
+                company: item.company,
+                appliedOn: new Date().toISOString(),
+                resumeName: resumeFile.name,
+                resumeData: resumeData,
+                ...data
+            });
+            try {
+                localStorage.setItem('jobaddaApplications', JSON.stringify(applications));
+            } catch (storageError) {
+                // Browser storage full: keep the application but without the file contents
+                applications[applications.length - 1].resumeData = '';
+                try {
+                    localStorage.setItem('jobaddaApplications', JSON.stringify(applications));
+                } catch (secondError) {
+                    return fail('Could not save your application. Browser storage is full.');
+                }
+            }
+
+            // Applied jobs also appear in the Saved section
+            const savedIds = getSaved();
+            if (!savedIds.includes(Number(item.id))) {
+                savedIds.push(Number(item.id));
+                saveSaved(savedIds);
+            }
+            const saveBtn = document.getElementById('saveDetail');
+            if (saveBtn) saveBtn.textContent = 'Remove saved';
+
+            error.className = 'notice';
+            form.style.display = 'none';
+            document.getElementById('applyTitle').style.display = 'none';
+            document.getElementById('applyFor').style.display = 'none';
+            document.getElementById('thanksCard').style.display = 'block';
+            launchConfetti();
+
+            const notice = document.getElementById('detailNotice');
+            notice.textContent = 'You have already applied for this opportunity.';
+            notice.className = 'notice success show';
+        });
+    }
     document.addEventListener('DOMContentLoaded', async () => {
         setupNav();
         await dataReady;
@@ -992,9 +1318,10 @@ button {
                 <p class="muted">Listed by ${escapeHtml(item.company)}</p>
                 <button class="btn btn-primary btn-block" id="applyDemo">Apply interest</button>
                 <button class="btn btn-outline btn-block" id="saveDetail" style="margin-top:9px">${getSaved().includes(id) ? 'Remove saved' : '♡ Save opportunity'}</button>
-                <p class="muted" style="font-size:12px;margin-top:14px">Demo only: applying records your interest locally; no application is sent to an employer.</p>
+                <p class="muted" style="font-size:12px;margin-top:14px">Demo only: your application is saved in this browser; no real email is sent.</p>
                 <div id="detailNotice" class="notice"></div>
             </aside>`;
+            setupApplyForm(item);
 
         const saveButton = document.getElementById('saveDetail');
         saveButton.addEventListener('click', () => {
@@ -1016,14 +1343,32 @@ button {
             const loggedIn = getCurrentUser();
             const notice = document.getElementById('detailNotice');
 
-            notice.textContent = loggedIn
-                ? 'Your interest has been recorded in this browser demo.'
-                : 'Please log in or create an account before expressing interest.';
-            notice.className = 'notice success show';
-
-            if (!loggedIn) {
-                setTimeout(() => location.href = 'login.html', 1300);
+            if (loggedIn) {
+                if (hasApplied(loggedIn, id)) {
+                    notice.textContent = 'You have already applied for this opportunity.';
+                    notice.className = 'notice success show';
+                    return;
+                }
+                openApplyForm(loggedIn, item);
+                return;
             }
+
+            // Not logged in: remember this exact page and send the visitor to
+            // login (existing user) or register (no account yet).
+            let hasAccounts = false;
+            try {
+                hasAccounts = JSON.parse(localStorage.getItem('jobaddaUsers') || '[]').length > 0;
+            } catch (error) {
+                hasAccounts = false;
+            }
+            const returnTo = encodeURIComponent(location.pathname.split('/').pop() + location.search + location.hash);
+            const target = hasAccounts ? 'login.html' : 'register.html';
+
+            notice.textContent = hasAccounts
+                ? 'Please log in to apply. You will return to this page after logging in.'
+                : 'Please create an account to apply. You will return to this page afterwards.';
+            notice.className = 'notice success show';
+            setTimeout(() => location.href = target + '?redirect=' + returnTo, 1300);
         });
     });
   </script>
