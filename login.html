@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
  <head>
@@ -910,6 +909,22 @@ button {
         return JSON.parse(localStorage.getItem('jobaddaCurrentUser') || 'null');
     }
 
+
+    // Safe "return to previous page" helper (only same-site relative .html pages)
+    function getRedirectTarget() {
+        const raw = new URLSearchParams(location.search).get('redirect');
+        if (!raw) return null;
+        if (/^[a-z][a-z0-9+.-]*:|^\/\/|\\/i.test(raw)) return null;
+        if (!/^[A-Za-z0-9_\-]+\.html([?#].*)?$/.test(raw)) return null;
+        if (/^(login|register)\.html/.test(raw)) return null;
+        return raw;
+    }
+
+    function withRedirect(page) {
+        const target = getRedirectTarget();
+        return target ? page + '?redirect=' + encodeURIComponent(target) : page;
+    }
+
     function getUsers() {
         try {
             return JSON.parse(localStorage.getItem('jobaddaUsers') || '[]');
@@ -955,6 +970,16 @@ button {
     document.addEventListener('DOMContentLoaded', () => {
         setupNav();
 
+        if (getCurrentUser() && getRedirectTarget()) {
+            location.replace(getRedirectTarget());
+            return;
+        }
+
+        // Keep the return URL when moving to the register page
+        document.querySelectorAll('a[href="register.html"]').forEach(link => {
+            link.href = withRedirect('register.html');
+        });
+
         document.getElementById('loginForm').addEventListener('submit', event => {
             event.preventDefault();
 
@@ -981,8 +1006,12 @@ button {
             }));
             showMessage(message, 'Login successful! Opening your dashboard…', true);
 
+            const returnTo = getRedirectTarget();
             const dashboard = user.role === 'employer' ? 'employer-dashboard.html' : 'dashboard.html';
-            setTimeout(() => location.href = dashboard, 650);
+            if (returnTo) {
+                showMessage(message, 'Login successful! Taking you back…', true);
+            }
+            setTimeout(() => location.href = returnTo || dashboard, 650);
         });
     });
   </script>
