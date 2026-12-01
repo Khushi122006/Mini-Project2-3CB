@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
  <head>
@@ -921,7 +920,129 @@ button {
         });
     }
 
-    document.addEventListener('DOMContentLoaded', setupNav);
+    let starterItems = [];
+
+    const dataReady = fetch('data.json')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Could not load data.json');
+            }
+            return response.json();
+        })
+        .then(data => {
+            starterItems = data;
+        })
+        .catch(error => {
+            console.error(error);
+            alert('Could not load data.json. Please run this project with VS Code Live Server.');
+        });
+
+    function getItems() {
+        try {
+            const stored = localStorage.getItem('jobaddaItems');
+            return stored ? JSON.parse(stored) : starterItems;
+        } catch (error) {
+            return starterItems;
+        }
+    }
+
+    function getSaved() {
+        try {
+            return JSON.parse(localStorage.getItem('jobaddaSaved') || '[]');
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function saveSaved(ids) {
+        localStorage.setItem('jobaddaSaved', JSON.stringify(ids));
+    }
+
+    function getAppliedIds() {
+        const user = getCurrentUser();
+        if (!user) return [];
+        try {
+            return JSON.parse(localStorage.getItem('jobaddaApplications') || '[]')
+                .filter(app => app.userId === user.id)
+                .map(app => Number(app.itemId));
+        } catch (error) {
+            return [];
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, char => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        }[char]));
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.textContent = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function createCard(item) {
+        const firstLetter = (item.company || 'J').charAt(0).toUpperCase();
+        const applied = getAppliedIds().includes(Number(item.id));
+        const skillTags = (item.skills || [])
+            .slice(0, 3)
+            .map(skill => `<span class="tag">${escapeHtml(skill)}</span>`)
+            .join('');
+
+        return `
+            <article class="job-card">
+                <div class="feature-top">
+                    <div class="company-mark">${escapeHtml(firstLetter)}</div>
+                    <div>
+                        <h3>${escapeHtml(item.title)}</h3>
+                        <div class="company">${escapeHtml(item.company)}</div>
+                    </div>
+                </div>
+                <div class="job-meta"><span>⌖ ${escapeHtml(item.location)}</span><span>◷ ${escapeHtml(item.mode)}</span></div>
+                <div>${applied ? '<span class="tag purple">Applied ✓</span>' : ''}${skillTags}</div>
+                <div class="card-bottom">
+                    <strong>${escapeHtml(item.salary || 'Pay not listed')}</strong>
+                    <div style="display:flex;gap:6px">
+                        <button class="btn btn-soft" data-save="${item.id}">Saved ✓</button>
+                        <a class="btn btn-primary" href="job-details.html?id=${encodeURIComponent(item.id)}">Details</a>
+                    </div>
+                </div>
+            </article>`;
+    }
+
+    function renderSaved() {
+        const ids = getSaved().map(Number);
+        const items = getItems().filter(item => ids.includes(Number(item.id)));
+
+        document.getElementById('savedResults').innerHTML = items.map(createCard).join('');
+        document.getElementById('savedCount').textContent =
+            `${items.length} saved ${items.length === 1 ? 'opportunity' : 'opportunities'}`;
+        document.getElementById('savedEmpty').hidden = items.length > 0;
+    }
+
+    document.addEventListener('click', event => {
+        const saveButton = event.target.closest('[data-save]');
+        if (!saveButton) {
+            return;
+        }
+
+        const id = Number(saveButton.dataset.save);
+        saveSaved(getSaved().filter(savedId => Number(savedId) !== id));
+        showToast('Removed from saved opportunities');
+        renderSaved();
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        setupNav();
+        await dataReady;
+        renderSaved();
+    });
   </script>
  </body>
 </html>
